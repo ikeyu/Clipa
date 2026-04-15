@@ -12,3 +12,6 @@ Package.resolved
 
 # macOS
 .DS_Store
+
+# 内部ドキュメント
+docs/
