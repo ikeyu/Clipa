@@ -6,7 +6,8 @@ final class ExclusionGuardTests: XCTestCase {
         let guard_ = ExclusionGuard(
             secureInputProvider: { false },
             frontmostBundleIDProvider: { "com.apple.Safari" },
-            excludedBundleIDs: ["com.agilebits.onepassword7"]
+            excludedBundleIDs: ["com.agilebits.onepassword7"],
+            userExcludedBundleIDsProvider: { [] }
         )
         XCTAssertTrue(guard_.shouldCapture())
     }
@@ -15,7 +16,8 @@ final class ExclusionGuardTests: XCTestCase {
         let guard_ = ExclusionGuard(
             secureInputProvider: { false },
             frontmostBundleIDProvider: { "com.agilebits.onepassword7" },
-            excludedBundleIDs: ["com.agilebits.onepassword7"]
+            excludedBundleIDs: ["com.agilebits.onepassword7"],
+            userExcludedBundleIDsProvider: { [] }
         )
         XCTAssertFalse(guard_.shouldCapture())
     }
@@ -24,7 +26,8 @@ final class ExclusionGuardTests: XCTestCase {
         let guard_ = ExclusionGuard(
             secureInputProvider: { true },
             frontmostBundleIDProvider: { "com.apple.Terminal" },
-            excludedBundleIDs: []
+            excludedBundleIDs: [],
+            userExcludedBundleIDsProvider: { [] }
         )
         XCTAssertFalse(guard_.shouldCapture())
     }
@@ -33,7 +36,8 @@ final class ExclusionGuardTests: XCTestCase {
         let guard_ = ExclusionGuard(
             secureInputProvider: { false },
             frontmostBundleIDProvider: { nil },
-            excludedBundleIDs: ["com.agilebits.onepassword7"]
+            excludedBundleIDs: ["com.agilebits.onepassword7"],
+            userExcludedBundleIDsProvider: { [] }
         )
         XCTAssertTrue(guard_.shouldCapture())
     }
