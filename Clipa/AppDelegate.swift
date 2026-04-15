@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var paster: Paster!
     var hotKeys: HotKeyManager!
     var statusController: StatusItemController!
+    var snippetMenuBuilder: SnippetMenuBuilder!
     var settingsWindowController: NSWindowController?
 
     private let textLimit = 100
@@ -46,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let builder = HistoryMenuBuilder(store: store, paster: paster)
         statusController = StatusItemController(builder: builder)
         monitor.start()
+        snippetMenuBuilder = SnippetMenuBuilder(store: store, paster: paster)
     }
 
     private func handleCapture(_ captured: CapturedClip) async {
@@ -86,6 +88,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.informativeText = "⌘⇧V が他アプリと競合している可能性があります。"
             alert.runModal()
         }
+        let okB = hotKeys.register(keyCode: UInt32(kVK_ANSI_B), modifiers: cmdShift) { [weak self] in
+            self?.snippetMenuBuilder.popUpAtCursor()
+        }
+        if !okB {
+            let alert = NSAlert()
+            alert.messageText = "スニペットホットキー登録失敗"
+            alert.informativeText = "⌘⇧B が他アプリと競合している可能性があります。"
+            alert.runModal()
+        }
     }
 
     private func setupSettingsObserver() {
@@ -105,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 380),
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 440),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false

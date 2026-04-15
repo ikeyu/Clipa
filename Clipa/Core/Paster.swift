@@ -35,15 +35,27 @@ final class Paster {
         sendCommandV()
     }
 
+    func paste(snippetBody: String) {
+        monitor?.ignoreNextChange()
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(snippetBody, forType: .string)
+        sendCommandV()
+    }
+
     /// CGEvent で ⌘V を合成送信
+    /// privateState を使いユーザーが握ってる修飾キー（Shift 等）と合成しない
+    /// ホットキー ⌘⇧V で呼ばれた直後に実行されても ⌘V 単独として送信される
     private func sendCommandV() {
-        let source = CGEventSource(stateID: .combinedSessionState)
+        let source = CGEventSource(stateID: .privateState)
         let vKey = CGKeyCode(kVK_ANSI_V)
-        let down = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true)
-        let up = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: false)
-        down?.flags = .maskCommand
-        up?.flags = .maskCommand
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: false) else {
+            return
+        }
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        down.post(tap: .cghidEventTap)
+        up.post(tap: .cghidEventTap)
     }
 }

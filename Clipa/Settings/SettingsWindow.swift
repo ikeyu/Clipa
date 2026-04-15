@@ -8,10 +8,12 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsView(store: store)
                 .tabItem { Label("一般", systemImage: "gearshape") }
+            SnippetsSettingsView(store: store)
+                .tabItem { Label("スニペット", systemImage: "text.badge.plus") }
             DataSettingsView(store: store)
                 .tabItem { Label("データ", systemImage: "tray") }
         }
-        .frame(width: 520, height: 380)
+        .frame(width: 640, height: 440)
         .padding()
     }
 }
