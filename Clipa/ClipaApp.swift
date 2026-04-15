@@ -1,17 +1,12 @@
-//
-//  ClipaApp.swift
-//  Clipa
-//
-//  Created by Yuji Ike on 2026/04/15.
-//
-
 import SwiftUI
 
 @main
 struct ClipaApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        Settings {
+            EmptyView()
         }
     }
 }
