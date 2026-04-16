@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import AppKit
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let store: Store
@@ -62,9 +63,26 @@ struct GeneralSettingsView: View {
 struct DataSettingsView: View {
     let store: Store
     @State private var showingConfirm = false
+    @State private var importMessage: String?
+    @State private var importIsError = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Text("インポート")
+                .font(.headline)
+            Button("Clipy XML からスニペットをインポート…") {
+                Task { await importClipyXML() }
+            }
+            if let msg = importMessage {
+                Text(msg)
+                    .font(.footnote)
+                    .foregroundStyle(importIsError ? .red : .green)
+            }
+
+            Divider()
+
+            Text("データ削除")
+                .font(.headline)
             Text("履歴を全削除するとピン留めも含めて消去されます。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -80,5 +98,109 @@ struct DataSettingsView: View {
             Spacer()
         }
         .padding()
+    }
+
+    private func importClipyXML() async {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.xml]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.message = "Clipy のスニペット XML を選択してください"
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let parser = ClipyXMLParser(data: data)
+            let folders = parser.parse()
+
+            var count = 0
+            for folder in folders {
+                let created = try await store.createFolder(name: folder.title)
+                for snippet in folder.snippets {
+                    _ = try await store.createSnippet(
+                        title: snippet.title,
+                        body: snippet.content,
+                        folderID: created.id
+                    )
+                    count += 1
+                }
+            }
+            importMessage = "\(folders.count) フォルダ、\(count) スニペットをインポートしました。"
+            importIsError = false
+        } catch {
+            importMessage = "インポート失敗: \(error.localizedDescription)"
+            importIsError = true
+        }
+    }
+}
+
+// MARK: - Clipy XML パーサ
+
+private struct ClipyFolder {
+    var title: String
+    var snippets: [ClipySnippet]
+}
+
+private struct ClipySnippet {
+    var title: String
+    var content: String
+}
+
+private class ClipyXMLParser: NSObject, XMLParserDelegate {
+    private let data: Data
+    private var folders: [ClipyFolder] = []
+    private var currentFolder: ClipyFolder?
+    private var currentSnippet: ClipySnippet?
+    private var currentElement = ""
+    private var currentText = ""
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    func parse() -> [ClipyFolder] {
+        let parser = XMLParser(data: data)
+        parser.delegate = self
+        parser.parse()
+        return folders
+    }
+
+    func parser(_ parser: XMLParser, didStartElement element: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {
+        currentElement = element
+        currentText = ""
+        if element == "folder" {
+            currentFolder = ClipyFolder(title: "", snippets: [])
+        } else if element == "snippet" {
+            currentSnippet = ClipySnippet(title: "", content: "")
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        currentText += string
+    }
+
+    func parser(_ parser: XMLParser, didEndElement element: String, namespaceURI: String?, qualifiedName: String?) {
+        let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if element == "title" {
+            if currentSnippet != nil {
+                currentSnippet?.title = trimmed
+            } else if currentFolder != nil {
+                currentFolder?.title = trimmed
+            }
+        } else if element == "content" {
+            currentSnippet?.content = trimmed
+        } else if element == "snippet" {
+            if let s = currentSnippet {
+                currentFolder?.snippets.append(s)
+            }
+            currentSnippet = nil
+        } else if element == "folder" {
+            if let f = currentFolder {
+                folders.append(f)
+            }
+            currentFolder = nil
+        }
+        currentText = ""
     }
 }
